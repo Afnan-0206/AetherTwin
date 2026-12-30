@@ -417,7 +417,7 @@ export const VideoInspectionPanel: React.FC<VideoInspectionPanelProps> = ({
   return (
     <div className="flex flex-col h-full bg-graphite-900 border border-graphite-800/60 rounded-xl overflow-hidden shadow-sm">
       {/* Panel Header */}
-      <div className="flex items-center justify-between px-3.5 py-2.5 bg-[#0c0e15] border-b border-graphite-800/60">
+      <div className="flex items-center justify-between px-3.5 py-2.5 bg-[#20251f] border-b border-graphite-800/60">
         <div className="flex items-center gap-2">
           <Video className="w-4 h-4 text-blue-400" />
           <span className="text-xs font-semibold text-slate-100 tracking-tight">
@@ -496,7 +496,7 @@ export const VideoInspectionPanel: React.FC<VideoInspectionPanelProps> = ({
       </div>
 
       {/* Main Viewport */}
-      <div className="relative flex-1 min-h-[300px] flex items-center justify-center bg-[#070910] p-2 overflow-hidden select-none">
+      <div className="relative flex-1 min-h-[300px] flex items-center justify-center bg-[#171b16] p-2 overflow-hidden select-none">
         {videoUrl && !isSyntheticSample && (
           <video
             ref={videoRef}
@@ -517,7 +517,7 @@ export const VideoInspectionPanel: React.FC<VideoInspectionPanelProps> = ({
 
       {/* Frame Telemetry Status Ribbon */}
       {currentMeasurement && (
-        <div className="px-3.5 py-1.5 bg-[#0b0e15] border-t border-graphite-800/60 flex items-center justify-between text-xs font-mono">
+        <div className="px-3.5 py-1.5 bg-[#20251f] border-t border-graphite-800/60 flex items-center justify-between text-xs font-mono">
           <div className="flex items-center gap-3">
             <span className="text-graphite-400">
               t:{' '}
@@ -556,7 +556,7 @@ export const VideoInspectionPanel: React.FC<VideoInspectionPanelProps> = ({
       )}
 
       {/* Scrubbing & Transport Control Strip */}
-      <div className="px-3.5 py-2 bg-[#0c0e15] border-t border-graphite-800/60 flex flex-col gap-2 select-none">
+      <div className="px-3.5 py-2 bg-[#20251f] border-t border-graphite-800/60 flex flex-col gap-2 select-none">
         <div className="flex items-center justify-between text-xs text-graphite-400">
           <div className="flex items-center gap-1.5">
             <button

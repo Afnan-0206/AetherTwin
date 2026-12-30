@@ -334,7 +334,7 @@ export const MetricsDiagnosticsPanel: React.FC<MetricsDiagnosticsPanelProps> = (
   return (
     <div className="flex flex-col h-full bg-graphite-900 border border-graphite-800/60 rounded-xl overflow-hidden shadow-sm">
       {/* Titlebar & Segmented Navigation Tabs */}
-      <div className="flex flex-wrap items-center justify-between px-3.5 py-2 bg-[#0c0e15] border-b border-graphite-800/60 gap-1.5">
+      <div className="flex flex-wrap items-center justify-between px-3.5 py-2 bg-[#20251f] border-b border-graphite-800/60 gap-1.5">
         <div className="flex items-center gap-2 shrink-0">
           <LineChart className="w-4 h-4 text-blue-400" />
           <span className="text-xs font-semibold text-slate-100 tracking-tight whitespace-nowrap">
@@ -1589,7 +1589,7 @@ export const MetricsDiagnosticsPanel: React.FC<MetricsDiagnosticsPanelProps> = (
                     )}
                   </button>
                 </div>
-                <pre className="p-2.5 rounded bg-[#090c12] text-[10px] text-graphite-300 overflow-x-auto max-h-36 font-mono leading-relaxed border border-graphite-800">
+                <pre className="p-2.5 rounded bg-[#191e18] text-[10px] text-graphite-300 overflow-x-auto max-h-36 font-mono leading-relaxed border border-graphite-800">
                   {generatePythonReproductionScript(fittedParameters, metrics, calibration).substring(0, 480)}...
                 </pre>
               </div>

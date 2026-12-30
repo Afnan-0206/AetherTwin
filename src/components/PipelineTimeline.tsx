@@ -74,7 +74,7 @@ export const PipelineTimeline: React.FC<PipelineTimelineProps> = ({ stage, error
   if (stage === 'idle') return null;
 
   return (
-    <div className="w-full bg-[#0c0e15] border-b border-graphite-800/60 px-3 sm:px-4 lg:px-6 py-1.5 select-none overflow-x-auto scrollbar-none">
+    <div className="w-full bg-[#20251f] border-b border-graphite-800/60 px-3 sm:px-4 lg:px-6 py-1.5 select-none overflow-x-auto scrollbar-none">
       <div className="max-w-[1760px] mx-auto flex items-center justify-between gap-3 min-w-max">
         {/* Connected Step Chain */}
         <div className="flex items-center gap-1.5">
