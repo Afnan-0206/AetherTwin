@@ -23,12 +23,12 @@ npm run dev
 Open the printed local URL. Start with synthetic data. Do not give a provider uploaded video or sensitive data without permission; keep model keys on the server only.
 
 ```sh
-npm test
+npx vitest run --exclude '**/liveNetwork.smoke.test.ts'
 npx tsc --noEmit
 npm run build
 ```
 
-The included Vitest suite covers numerical helpers, exports, local/fallback behavior and API request tests. Opt-in live-network tests and deployed service behavior require separately authorized credentials, quotas and verification.
+The included Vitest suite covers numerical helpers, exports, local/fallback behavior and API request tests. The command above excludes the live-network smoke file: the default npm test command also runs that file, which intentionally makes external provider requests. Only run it separately after authorization, verifying the provider configuration and network behavior. Deployed service behavior remains independently unverified.
 
 ## Architecture
 
