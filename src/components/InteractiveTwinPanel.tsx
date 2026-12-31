@@ -1288,7 +1288,7 @@ export const InteractiveTwinPanel: React.FC<InteractiveTwinPanelProps> = ({
   return (
     <div className="flex flex-col h-full bg-graphite-900 border border-graphite-800/60 rounded-xl overflow-hidden shadow-sm">
       {/* Titlebar with Mechanism Mode & Cyber-Physical Archetypes */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between px-3.5 py-2.5 bg-[#0c0e15] border-b border-graphite-800/60 gap-2">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between px-3.5 py-2.5 bg-[#20251f] border-b border-graphite-800/60 gap-2">
         <div className="flex items-center gap-2">
           <Activity className="w-4 h-4 text-blue-400" />
           <span className="text-xs font-semibold text-slate-100 tracking-tight">
@@ -1368,7 +1368,7 @@ export const InteractiveTwinPanel: React.FC<InteractiveTwinPanelProps> = ({
       </div>
 
       {/* 2D Canvas Viewport */}
-      <div className="relative flex-1 min-h-[300px] flex items-center justify-center bg-[#07090e] p-2 overflow-hidden select-none">
+      <div className="relative flex-1 min-h-[300px] flex items-center justify-center bg-[#171b16] p-2 overflow-hidden select-none">
         <canvas
           ref={canvasRef}
           width={620}
@@ -1390,7 +1390,7 @@ export const InteractiveTwinPanel: React.FC<InteractiveTwinPanelProps> = ({
       </div>
 
       {/* Telemetry Status Ribbon */}
-      <div className="px-3.5 py-2 bg-[#0b0e15] border-t border-graphite-800/60 flex items-center justify-between text-xs font-mono">
+      <div className="px-3.5 py-2 bg-[#20251f] border-t border-graphite-800/60 flex items-center justify-between text-xs font-mono">
         {mechanism === 'single' ? (
           <>
             <div className="flex items-center gap-3">
@@ -1494,7 +1494,7 @@ export const InteractiveTwinPanel: React.FC<InteractiveTwinPanelProps> = ({
 
       {/* Mechanical Energy Partition Bar (Single Pendulum) */}
       {mechanism === 'single' && (
-        <div className="px-3.5 py-1.5 bg-[#0e111a] border-t border-graphite-800/40 flex flex-col gap-1 select-none">
+        <div className="px-3.5 py-1.5 bg-[#252c23] border-t border-graphite-800/40 flex flex-col gap-1 select-none">
           <div className="flex justify-between text-graphite-400 text-[10px]">
             <span className="font-sans font-medium">Mechanical Energy Partition</span>
             <span className="font-mono text-graphite-300 tabular-nums">
@@ -1527,7 +1527,7 @@ export const InteractiveTwinPanel: React.FC<InteractiveTwinPanelProps> = ({
       )}
 
       {/* Counterfactual Parameter Controls Section */}
-      <div className="p-3.5 bg-[#0c0e15] border-t border-graphite-800/60 flex flex-col gap-2.5 text-xs select-none">
+      <div className="p-3.5 bg-[#20251f] border-t border-graphite-800/60 flex flex-col gap-2.5 text-xs select-none">
         <div className="flex items-center justify-between">
           <span className="text-slate-200 font-medium flex items-center gap-1.5">
             <Sliders className="w-3.5 h-3.5 text-blue-400" />

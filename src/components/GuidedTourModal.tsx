@@ -116,7 +116,7 @@ export const GuidedTourModal: React.FC<GuidedTourModalProps> = ({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-md p-4 animate-fadeIn">
-      <div className="relative w-full max-w-2xl rounded-2xl bg-[#0b0f19] border border-graphite-800 shadow-2xl overflow-hidden panel-enter font-sans">
+      <div className="relative w-full max-w-2xl rounded-2xl bg-[#20251f] border border-graphite-800 shadow-2xl overflow-hidden panel-enter font-sans">
         {/* Top Header */}
         <div className="flex items-center justify-between px-6 py-4 border-b border-graphite-800/80 bg-graphite-950/40">
           <div className="flex items-center gap-2.5">

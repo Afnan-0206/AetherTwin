@@ -154,7 +154,7 @@ export const EdgeFirmwareModal: React.FC<EdgeFirmwareModalProps> = ({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-md p-4 overflow-y-auto">
-      <div className="bg-[#0b0f19] border border-graphite-750 rounded-xl max-w-4xl w-full p-6 shadow-2xl my-6 flex flex-col max-h-[90vh]">
+      <div className="bg-[#20251f] border border-graphite-750 rounded-xl max-w-4xl w-full p-6 shadow-2xl my-6 flex flex-col max-h-[90vh]">
         {/* Header */}
         <div className="flex items-center justify-between pb-4 border-b border-graphite-800">
           <div className="flex items-center gap-2.5">
@@ -267,7 +267,7 @@ export const EdgeFirmwareModal: React.FC<EdgeFirmwareModalProps> = ({
 
           {/* TAB 1: TERMINAL */}
           {activeTab === 'terminal' && (
-            <div className="flex flex-col h-full bg-[#05070c] rounded-lg border border-graphite-800 p-3 shadow-inner overflow-hidden">
+            <div className="flex flex-col h-full bg-[#161a15] rounded-lg border border-graphite-800 p-3 shadow-inner overflow-hidden">
               <div className="flex-1 overflow-y-auto font-mono text-[11px] space-y-1 text-slate-300 leading-tight pr-1">
                 {terminalLines.map((line, idx) => (
                   <div
@@ -326,7 +326,7 @@ export const EdgeFirmwareModal: React.FC<EdgeFirmwareModalProps> = ({
                   <span>Download .ino</span>
                 </button>
               </div>
-              <pre className="h-full max-h-[460px] p-4 rounded-lg bg-[#05070c] border border-graphite-800 text-emerald-400/90 text-[11px] overflow-y-auto leading-relaxed">
+              <pre className="h-full max-h-[460px] p-4 rounded-lg bg-[#161a15] border border-graphite-800 text-emerald-400/90 text-[11px] overflow-y-auto leading-relaxed">
                 {arduinoCode}
               </pre>
             </div>
@@ -351,7 +351,7 @@ export const EdgeFirmwareModal: React.FC<EdgeFirmwareModalProps> = ({
                   <span>Download .py</span>
                 </button>
               </div>
-              <pre className="h-full max-h-[460px] p-4 rounded-lg bg-[#05070c] border border-graphite-800 text-blue-300 text-[11px] overflow-y-auto leading-relaxed">
+              <pre className="h-full max-h-[460px] p-4 rounded-lg bg-[#161a15] border border-graphite-800 text-blue-300 text-[11px] overflow-y-auto leading-relaxed">
                 {ros2Code}
               </pre>
             </div>

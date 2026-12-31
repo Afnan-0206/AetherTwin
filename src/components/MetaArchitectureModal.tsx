@@ -33,7 +33,7 @@ export const MetaArchitectureModal: React.FC<MetaArchitectureModalProps> = ({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-md p-4 overflow-y-auto">
-      <div className="bg-[#0b0f19] border border-graphite-750 rounded-xl max-w-4xl w-full p-6 shadow-2xl my-6 flex flex-col max-h-[90vh]">
+      <div className="bg-[#20251f] border border-graphite-750 rounded-xl max-w-4xl w-full p-6 shadow-2xl my-6 flex flex-col max-h-[90vh]">
         {/* Header */}
         <div className="flex items-center justify-between pb-4 border-b border-graphite-800">
           <div className="flex items-center gap-2.5">
@@ -278,7 +278,7 @@ export const MetaArchitectureModal: React.FC<MetaArchitectureModalProps> = ({
                 <div className="text-blue-400 font-bold text-[11px] mb-1">
                   System Prompt (Llama 3.3 Scientific Workstation)
                 </div>
-                <pre className="p-2.5 rounded bg-[#070a10] border border-graphite-850 text-graphite-300 text-[10px] overflow-x-auto whitespace-pre-wrap">
+                <pre className="p-2.5 rounded bg-[#191e18] border border-graphite-850 text-graphite-300 text-[10px] overflow-x-auto whitespace-pre-wrap">
 {`You are an expert aerodynamicist, experimental physicist, and optimal control engineer.
 You analyze identified ODE parameters from video-tracked physical motion twins.
 You must output valid JSON conforming strictly to the MuseSparkDiagnostic schema:
@@ -297,7 +297,7 @@ You must output valid JSON conforming strictly to the MuseSparkDiagnostic schema
                 <div className="text-purple-400 font-bold text-[11px] mb-1">
                   Structured Payload Generation (Excerpt)
                 </div>
-                <pre className="p-2.5 rounded bg-[#070a10] border border-graphite-850 text-graphite-300 text-[10px] overflow-x-auto whitespace-pre-wrap">
+                <pre className="p-2.5 rounded bg-[#191e18] border border-graphite-850 text-graphite-300 text-[10px] overflow-x-auto whitespace-pre-wrap">
 {`POST https://api.meta.ai/v1/chat/completions
 Authorization: Bearer <META_API_KEY>
 Payload: {
