@@ -83,6 +83,7 @@ Provide physical evaluation of the twin's predictive fidelity.`;
     });
 
     if (!response.ok) {
+      void response.body?.cancel().catch(() => {});
       console.warn(`Diagnostic provider HTTP status ${response.status}`);
       return {
         diagnostic: generateLocalRuleBasedDiagnostic(input),
@@ -91,12 +92,15 @@ Provide physical evaluation of the twin's predictive fidelity.`;
       };
     }
 
-    const contentLength = Number(response.headers.get('content-length') || 0);
-    if (contentLength > 128 * 1024) throw new Error('Oversized provider response');
+    const contentLength = response.headers.get('content-length');
+    if (contentLength && (!/^\d+$/.test(contentLength) || Number(contentLength) > 128 * 1024)) {
+      void response.body?.cancel().catch(() => {});
+      throw new Error('Oversized provider response');
+    }
     const reader = response.body?.getReader();
     if (!reader) throw new Error('Missing provider response');
     let total = 0, raw = '';
-    const decoder = new TextDecoder();
+    const decoder = new TextDecoder('utf-8', {fatal: true});
     try {
       while (true) {
         const part = await reader.read();
@@ -109,7 +113,7 @@ Provide physical evaluation of the twin's predictive fidelity.`;
     } finally { void reader.cancel().catch(() => {}); reader.releaseLock(); }
     const data = JSON.parse(raw);
     const content = data.choices?.[0]?.message?.content;
-    if (!content) {
+    if (typeof content !== 'string' || !content.trim()) {
       throw new Error('Empty response from Muse Spark API');
     }
 
@@ -120,6 +124,13 @@ Provide physical evaluation of the twin's predictive fidelity.`;
         !['high_fidelity','moderate_drift','noisy_measurements','unsupported_geometry'].includes(rawJson.qualityAssessment) ||
         !['observedPhenomena','physicalExplanations','limitations'].every(key => Array.isArray(rawJson[key]) &&
           rawJson[key].length <= 20 && rawJson[key].every((line: unknown) => typeof line === 'string' && line.length <= 2000))) {
+      throw new Error('Invalid diagnostic provider response');
+    }
+    const adjustments = rawJson.suggestedAdjustments;
+    if (adjustments !== undefined && (adjustments === null || typeof adjustments !== 'object' || Array.isArray(adjustments) ||
+        !['suggestedDamping','suggestedGravity','confidence'].every(k => typeof adjustments[k] === 'number' && Number.isFinite(adjustments[k])) ||
+        adjustments.confidence < 0 || adjustments.confidence > 1 ||
+        typeof adjustments.reasoning !== 'string' || adjustments.reasoning.length > 2000)) {
       throw new Error('Invalid diagnostic provider response');
     }
     const validatedDiagnostic = validateMuseSparkOutput(rawJson, input);

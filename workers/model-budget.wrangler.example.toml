@@ -1,0 +1,13 @@
+# Example for a separately approved limiter deployment. Not used by Pages CI.
+name = "aethertwin-model-budget"
+main = "model-budget.ts"
+compatibility_date = "2024-09-23"
+workers_dev = false
+
+[[durable_objects.bindings]]
+name = "MODEL_REQUEST_BUDGET"
+class_name = "ModelBudget"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["ModelBudget"]

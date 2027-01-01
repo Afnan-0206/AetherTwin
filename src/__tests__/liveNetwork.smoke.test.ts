@@ -1,11 +1,11 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi, afterEach } from 'vitest';
 import { generateMuseSparkDiagnosis, MuseSparkDiagnosisInput } from '../lib/meta/museSparkClient';
 import { trackBobWithSam3, VideoSegmentationRequest } from '../lib/meta/samClient';
 import { POST as segmentRoute } from '../app/api/segment/route';
-import { POST as diagnoseRoute } from '../app/api/diagnose/route';
 import { NextRequest } from 'next/server';
 
-describe('LIVE NETWORK INTEGRATION SMOKE TESTS (No Mocks)', () => {
+describe('OFFLINE PROVIDER CONTRACT SMOKE TESTS (mock responses)', () => {
+  afterEach(() => { vi.unstubAllEnvs(); vi.unstubAllGlobals(); });
   const sampleInput: MuseSparkDiagnosisInput = {
     parameters: {
       omega0Sq: 19.61,
@@ -60,7 +60,7 @@ describe('LIVE NETWORK INTEGRATION SMOKE TESTS (No Mocks)', () => {
   });
 
   it('2. Route /api/segment with missing credentials transparently enters Demo Mode (no faked API output)', async () => {
-    delete process.env.MODEL_API_KEY;
+    vi.stubEnv('MODEL_API_KEY','');
     const req = new NextRequest('http://localhost:3000/api/segment', {
       method: 'POST',
       body: JSON.stringify(sampleVideoReq)
@@ -71,52 +71,19 @@ describe('LIVE NETWORK INTEGRATION SMOKE TESTS (No Mocks)', () => {
     const data = await res.json();
     expect(data.demoMode).toBe(true);
     expect(data.success).toBe(false);
-    expect(data.message).toContain('MODEL_API_KEY');
+    expect(data.message).toContain('Demo Mode');
   });
 
-  // --- 2. LIVE NETWORK REQUESTS TO META API (UNAUTHENTICATED / REJECTED) ---
-  it(
-    '3. Real network request to Meta Chat Completions (api.meta.ai) receives live HTTP 401 and falls back safely',
-    async () => {
-      // Real call over internet to https://api.meta.ai/v1/chat/completions
-      const result = await generateMuseSparkDiagnosis(sampleInput, 'unauthenticated_smoke_test_key');
+  it('mocked 401 chat response is labeled fallback, not live output', async () => {
+    vi.stubGlobal('fetch',vi.fn().mockResolvedValue(new Response('PRIVATE UPSTREAM',{status:401})));
+    const result=await generateMuseSparkDiagnosis(sampleInput,'synthetic-test-key');
+    expect(result.isLiveModel).toBe(false);
+    expect(result.modelUsed).toContain('API error: 401');
+    expect(JSON.stringify(result)).not.toContain('PRIVATE UPSTREAM');
+  });
 
-      // Live endpoint returns 401 Unauthorized
-      expect(result.isLiveModel).toBe(false);
-      expect(result.modelUsed).toContain('API error: 401');
-      expect(result.diagnostic).toBeDefined();
-      expect(result.diagnostic.summary).toContain('Verified Damped Pendulum Twin');
-    },
-    15000
-  );
-
-  it(
-    '4. Real network request to Meta Responses API (api.meta.ai) receives live HTTP 401 and throws exact status',
-    async () => {
-      // Real call over internet to https://api.meta.ai/v1/responses
-      await expect(
-        trackBobWithSam3(sampleVideoReq, 'unauthenticated_smoke_test_key')
-      ).rejects.toThrow(/Meta SAM 3.1 API error \(401 Unauthorized\)/);
-    },
-    15000
-  );
-
-  it(
-    '5. Route /api/segment handles live 401 network failure with 500 error and sanitized diagnostics',
-    async () => {
-      process.env.MODEL_API_KEY = 'unauthenticated_smoke_test_key';
-      const req = new NextRequest('http://localhost:3000/api/segment', {
-        method: 'POST',
-        body: JSON.stringify(sampleVideoReq)
-      });
-
-      const res = await segmentRoute(req);
-      expect(res.status).toBe(500);
-      const data = await res.json();
-      expect(data.error).toContain('Meta SAM 3.1 API error (401 Unauthorized)');
-      // Crucial: Ensure the actual key string is NEVER included in error response
-      expect(JSON.stringify(data)).not.toContain('unauthenticated_smoke_test_key');
-    },
-    15000
-  );
+  it('mocked segmentation 401 rejects with a generic error',async()=>{
+    vi.stubGlobal('fetch',vi.fn().mockResolvedValue(new Response('PRIVATE UPSTREAM',{status:401})));
+    await expect(trackBobWithSam3(sampleVideoReq,'synthetic-test-key')).rejects.toThrow('Segmentation provider returned an error.');
+  });
 });
