@@ -16,7 +16,8 @@ export interface MuseSparkDiagnosisInput {
  */
 export async function generateMuseSparkDiagnosis(
   input: MuseSparkDiagnosisInput,
-  apiKey?: string
+  apiKey?: string,
+  signal?: AbortSignal
 ): Promise<{ diagnostic: MuseSparkDiagnostic; modelUsed: string; isLiveModel: boolean }> {
   if (!apiKey) {
     return {
@@ -77,12 +78,13 @@ Provide physical evaluation of the twin's predictive fidelity.`;
         ],
         response_format: { type: 'json_object' },
         temperature: 0.1
-      })
+      }),
+      signal
     });
 
     if (!response.ok) {
-      const err = await response.text();
-      console.warn(`Muse Spark API error (${response.status}):`, err);
+      void response.body?.cancel().catch(() => {});
+      console.warn(`Diagnostic provider HTTP status ${response.status}`);
       return {
         diagnostic: generateLocalRuleBasedDiagnostic(input),
         modelUsed: `local_fallback (API error: ${response.status})`,
@@ -90,13 +92,47 @@ Provide physical evaluation of the twin's predictive fidelity.`;
       };
     }
 
-    const data = await response.json();
+    const contentLength = response.headers.get('content-length');
+    if (contentLength && (!/^\d+$/.test(contentLength) || Number(contentLength) > 128 * 1024)) {
+      void response.body?.cancel().catch(() => {});
+      throw new Error('Oversized provider response');
+    }
+    const reader = response.body?.getReader();
+    if (!reader) throw new Error('Missing provider response');
+    let total = 0, raw = '';
+    const decoder = new TextDecoder('utf-8', {fatal: true});
+    try {
+      while (true) {
+        const part = await reader.read();
+        if (part.done) break;
+        total += part.value.byteLength;
+        if (total > 128 * 1024) throw new Error('Oversized provider response');
+        raw += decoder.decode(part.value, {stream:true});
+      }
+      raw += decoder.decode();
+    } finally { void reader.cancel().catch(() => {}); reader.releaseLock(); }
+    const data = JSON.parse(raw);
     const content = data.choices?.[0]?.message?.content;
-    if (!content) {
+    if (typeof content !== 'string' || !content.trim()) {
       throw new Error('Empty response from Muse Spark API');
     }
 
     const rawJson = JSON.parse(content);
+    if (!rawJson || typeof rawJson.summary !== 'string' || !rawJson.summary.trim() ||
+        rawJson.summary.length > 4000 ||
+        !['underdamped','critically_damped','overdamped'].includes(rawJson.dampingRegime) ||
+        !['high_fidelity','moderate_drift','noisy_measurements','unsupported_geometry'].includes(rawJson.qualityAssessment) ||
+        !['observedPhenomena','physicalExplanations','limitations'].every(key => Array.isArray(rawJson[key]) &&
+          rawJson[key].length <= 20 && rawJson[key].every((line: unknown) => typeof line === 'string' && line.length <= 2000))) {
+      throw new Error('Invalid diagnostic provider response');
+    }
+    const adjustments = rawJson.suggestedAdjustments;
+    if (adjustments !== undefined && (adjustments === null || typeof adjustments !== 'object' || Array.isArray(adjustments) ||
+        !['suggestedDamping','suggestedGravity','confidence'].every(k => typeof adjustments[k] === 'number' && Number.isFinite(adjustments[k])) ||
+        adjustments.confidence < 0 || adjustments.confidence > 1 ||
+        typeof adjustments.reasoning !== 'string' || adjustments.reasoning.length > 2000)) {
+      throw new Error('Invalid diagnostic provider response');
+    }
     const validatedDiagnostic = validateMuseSparkOutput(rawJson, input);
 
     return {
@@ -105,10 +141,10 @@ Provide physical evaluation of the twin's predictive fidelity.`;
       isLiveModel: true
     };
   } catch (error: any) {
-    console.warn('Muse Spark call failed or returned invalid output, falling back:', error.message);
+    console.warn('Diagnostic provider failed; using local fallback.');
     return {
       diagnostic: generateLocalRuleBasedDiagnostic(input),
-      modelUsed: `local_fallback (${error.message})`,
+      modelUsed: 'local_fallback (provider unavailable)',
       isLiveModel: false
     };
   }

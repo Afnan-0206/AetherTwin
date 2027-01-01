@@ -140,7 +140,7 @@ describe('Meta SAM 3.1 Integration & Streaming Parser', () => {
 
     try {
       await expect(trackBobWithSam3(sampleRequest, 'test_key')).rejects.toThrow(
-        /Meta SAM 3.1 API error \(429 Too Many Requests\)/
+        'Segmentation provider returned an error.'
       );
     } finally {
       global.fetch = originalFetch;

@@ -39,7 +39,8 @@ export interface VideoSegmentationResponse {
  */
 export async function trackBobWithSam3(
   req: VideoSegmentationRequest,
-  apiKey: string
+  apiKey: string,
+  signal?: AbortSignal
 ): Promise<VideoSegmentationResponse> {
   const modelId = 'sam-3.1';
   const baseUrl = 'https://api.meta.ai/v1';
@@ -122,16 +123,20 @@ export async function trackBobWithSam3(
       Authorization: `Bearer ${apiKey}`,
       Accept: 'text/event-stream'
     },
-    body: JSON.stringify(payload)
+    body: JSON.stringify(payload),
+    signal
   });
 
   if (!response.ok) {
-    const errorBody = await response.text();
-    throw new Error(
-      `Meta SAM 3.1 API error (${response.status} ${response.statusText}): ${errorBody}`
-    );
+    void response.body?.cancel().catch(() => {});
+    throw new Error('Segmentation provider returned an error.');
   }
 
+  const declaredLength = response.headers?.get('content-length');
+  if (declaredLength && (!/^\d+$/.test(declaredLength) || Number(declaredLength) > 8 * 1024 * 1024)) {
+    void response.body?.cancel().catch(() => {});
+    throw new Error('Oversized provider response.');
+  }
   if (!response.body) {
     throw new Error('Meta SAM 3.1 response has no readable stream body.');
   }
@@ -139,26 +144,26 @@ export async function trackBobWithSam3(
   // 3. Read SSE stream and parse with @meta-sam/parser
   async function* sseEventGenerator() {
     const reader = response.body!.getReader();
-    const decoder = new TextDecoder();
+    const decoder = new TextDecoder('utf-8', {fatal: true});
     let buffer = '';
+    let bytes = 0;
 
     try {
       while (true) {
         const { done, value } = await reader.read();
         if (done) {
+          buffer += decoder.decode();
           if (buffer.trim().startsWith('data: ')) {
             const dataStr = buffer.trim().slice(6);
             if (dataStr !== '[DONE]') {
-              try {
-                yield JSON.parse(dataStr);
-              } catch {
-                // Ignore parse errors on trailing fragment
-              }
+              yield JSON.parse(dataStr);
             }
           }
           break;
         }
 
+        bytes += value.byteLength;
+        if (bytes > 8 * 1024 * 1024) throw new Error('Oversized provider response.');
         buffer += decoder.decode(value, { stream: true });
         const lines = buffer.split('\n');
         buffer = lines.pop() || '';
@@ -168,16 +173,12 @@ export async function trackBobWithSam3(
           if (trimmed.startsWith('data: ')) {
             const dataStr = trimmed.slice(6);
             if (dataStr === '[DONE]') return;
-            try {
-              const event = JSON.parse(dataStr);
-              yield event;
-            } catch {
-              // Ignore non-json heartbeats
-            }
+            yield JSON.parse(dataStr);
           }
         }
       }
     } finally {
+      void reader.cancel().catch(() => {});
       reader.releaseLock();
     }
   }
@@ -189,6 +190,18 @@ export async function trackBobWithSam3(
   const boxRecords = recordsOfKind(finalResult.records, 'box');
   const maskRecords = recordsOfKind(finalResult.records, 'mask');
 
+  // Validate decoded record metadata before allocating masks or building output.
+  if (boxRecords.length + maskRecords.length > 4000 ||
+      finalResult.diagnostics.some(d => d.severity === 'error')) {
+    throw new Error('Invalid provider result.');
+  }
+  const bounded = (n: number, low: number, high: number) => Number.isFinite(n) && n >= low && n <= high;
+  const checkBounds = (b: {left:number; top:number; right:number; bottom:number}) =>
+    bounded(b.left,0,req.width) && bounded(b.top,0,req.height) &&
+    bounded(b.right,b.left,req.width) && bounded(b.bottom,b.top,req.height);
+  const checkFrame = (frame: number) => Number.isInteger(frame) && bounded(frame,0,1_000_000);
+  const checkConfidence = (c: number | undefined) => c === undefined || bounded(c,0,1);
+  let maskPixels = 0;
   const frameMap = new Map<
     number,
     {
@@ -199,6 +212,7 @@ export async function trackBobWithSam3(
 
   for (const box of boxRecords) {
     const frame = frameIndexOf(box) ?? 0;
+    if (!checkFrame(frame) || !checkBounds(box) || !checkConfidence(box.confidence)) throw new Error('Invalid provider result.');
     const existing = frameMap.get(frame) || {};
     existing.box = box;
     frameMap.set(frame, existing);
@@ -206,6 +220,11 @@ export async function trackBobWithSam3(
 
   for (const mask of maskRecords) {
     const frame = frameIndexOf(mask) ?? 0;
+    maskPixels += mask.mask.width * mask.mask.height;
+    if (!checkFrame(frame) || !checkBounds(mask.bounds) || !checkConfidence(mask.confidence) ||
+        !Number.isInteger(mask.mask.width) || !bounded(mask.mask.width,1,req.width) ||
+        !Number.isInteger(mask.mask.height) || !bounded(mask.mask.height,1,req.height) ||
+        mask.mask.width * mask.mask.height > 262_144 || maskPixels > 4_000_000) throw new Error('Invalid provider result.');
     const existing = frameMap.get(frame) || {};
     existing.mask = mask;
     frameMap.set(frame, existing);
@@ -213,7 +232,9 @@ export async function trackBobWithSam3(
 
   // 5. Build timestamped measurements
   const sortedFrames = Array.from(frameMap.keys()).sort((a, b) => a - b);
+  if (sortedFrames.length > 2000) throw new Error('Invalid provider result.');
   const measurements: FrameMeasurement[] = [];
+  let maskOutputBytes = 0;
 
   for (const frameIdx of sortedFrames) {
     const item = frameMap.get(frameIdx)!;
@@ -261,6 +282,7 @@ export async function trackBobWithSam3(
       };
       try {
         const localSvg = decodeMaskToSVGPath(item.mask.mask);
+        if (localSvg.length > 100_000) throw new Error('Oversized provider mask.');
         // Translate local raster box coordinates (0..W, 0..H) to video frame coordinates
         const left = item.mask.bounds.left;
         const top = item.mask.bounds.top;
@@ -269,10 +291,13 @@ export async function trackBobWithSam3(
           (_, cmd, x, y) =>
             `${cmd} ${(parseFloat(x) + left).toFixed(2)} ${(parseFloat(y) + top).toFixed(2)}`
         );
+        maskOutputBytes += maskSvg.length;
       } catch (err) {
-        console.warn(`[SAM 3.1] SVG mask decoding failed for frame ${frameIdx}:`, err);
+        console.warn('Provider mask decoding failed.');
       }
     }
+
+    if (maskOutputBytes > 2 * 1024 * 1024) throw new Error('Oversized provider result.');
 
     // Calculate angle from pivot: dx = x - xp, dy = y - yp
     const dx = centroidX - req.pivot.x;
@@ -297,15 +322,15 @@ export async function trackBobWithSam3(
     });
   }
 
-  const diagnostics = finalResult.diagnostics.map((d) => `[${d.severity}] ${d.message}`);
+  const diagnostics = finalResult.diagnostics.slice(0, 10).map(d => `Provider diagnostic: ${d.severity}`);
   if (finalResult.outcome.status !== 'completed') {
     diagnostics.push(
-      `[warning] SAM 3.1 stream terminated with status '${finalResult.outcome.status}' (reason: ${finalResult.outcome.reason || 'none'})`
+      'Provider stream did not complete.'
     );
   }
 
   return {
-    success: true,
+    success: finalResult.outcome.status === 'completed',
     demoMode: false,
     measurements,
     totalFrames: sortedFrames.length,
