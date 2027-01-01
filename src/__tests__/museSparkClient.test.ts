@@ -125,7 +125,8 @@ describe('Muse Spark 1.3 Client & Output Validation', () => {
     try {
       const result = await generateMuseSparkDiagnosis(baseInput, 'dummy_key');
       expect(result.isLiveModel).toBe(false);
-      expect(result.modelUsed).toContain('Network connection refused');
+      expect(result.modelUsed).toContain('provider unavailable');
+      expect(result.modelUsed).not.toContain('Network connection refused');
       expect(result.diagnostic).toBeDefined();
     } finally {
       global.fetch = originalFetch;

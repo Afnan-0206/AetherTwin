@@ -35,3 +35,7 @@ The included Vitest suite covers numerical helpers, exports, local/fallback beha
 Next.js / TypeScript app with React components, local tracking and numerical analysis, optional server-only model clients and explicit provenance. See `src/app/` for the workbench and API entry points; `src/components/` for UI; `src/lib/` for implementation; `src/__tests__/` for verification.
 
 The original hackathon material and historical claims are preserved in [CHALLENGE_README.md](CHALLENGE_README.md), [APPLICATION.md](APPLICATION.md), and [the deployment guide](docs/CLOUDFLARE_DEPLOYMENT.md). They are historical documentation, not evidence of current live integrations, hardware deployment or safety certification.
+
+### Public API budget
+
+By default both public routes use local/demo behavior. To opt into provider usage, set `MODEL_LIVE_REQUESTS_ENABLED=true`, a server-only key and explicit integer `MODEL_REQUESTS_PER_MINUTE` (1–30). The in-memory budget is only per worker/isolate, not a distributed quota: put authentication and a shared fixed budget/rate limit in front of the service before exposing live requests publicly. Segment requests accept inline base64 video only (8 MiB total JSON), not arbitrary remote URLs; diagnostic JSON is limited to 32 KiB. Provider requests have an abort deadline, and errors do not return raw upstream messages or stacks.

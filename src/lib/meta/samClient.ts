@@ -39,7 +39,8 @@ export interface VideoSegmentationResponse {
  */
 export async function trackBobWithSam3(
   req: VideoSegmentationRequest,
-  apiKey: string
+  apiKey: string,
+  signal?: AbortSignal
 ): Promise<VideoSegmentationResponse> {
   const modelId = 'sam-3.1';
   const baseUrl = 'https://api.meta.ai/v1';
@@ -122,14 +123,12 @@ export async function trackBobWithSam3(
       Authorization: `Bearer ${apiKey}`,
       Accept: 'text/event-stream'
     },
-    body: JSON.stringify(payload)
+    body: JSON.stringify(payload),
+    signal
   });
 
   if (!response.ok) {
-    const errorBody = await response.text();
-    throw new Error(
-      `Meta SAM 3.1 API error (${response.status} ${response.statusText}): ${errorBody}`
-    );
+    throw new Error('Segmentation provider returned an error.');
   }
 
   if (!response.body) {
@@ -141,6 +140,7 @@ export async function trackBobWithSam3(
     const reader = response.body!.getReader();
     const decoder = new TextDecoder();
     let buffer = '';
+    let bytes = 0;
 
     try {
       while (true) {
@@ -159,6 +159,8 @@ export async function trackBobWithSam3(
           break;
         }
 
+        bytes += value.byteLength;
+        if (bytes > 8 * 1024 * 1024) throw new Error('Oversized provider response.');
         buffer += decoder.decode(value, { stream: true });
         const lines = buffer.split('\n');
         buffer = lines.pop() || '';
@@ -178,6 +180,7 @@ export async function trackBobWithSam3(
         }
       }
     } finally {
+      void reader.cancel().catch(() => {});
       reader.releaseLock();
     }
   }
@@ -270,7 +273,7 @@ export async function trackBobWithSam3(
             `${cmd} ${(parseFloat(x) + left).toFixed(2)} ${(parseFloat(y) + top).toFixed(2)}`
         );
       } catch (err) {
-        console.warn(`[SAM 3.1] SVG mask decoding failed for frame ${frameIdx}:`, err);
+        console.warn('Provider mask decoding failed.');
       }
     }
 
@@ -297,15 +300,15 @@ export async function trackBobWithSam3(
     });
   }
 
-  const diagnostics = finalResult.diagnostics.map((d) => `[${d.severity}] ${d.message}`);
+  const diagnostics = finalResult.diagnostics.slice(0, 10).map(d => `Provider diagnostic: ${d.severity}`);
   if (finalResult.outcome.status !== 'completed') {
     diagnostics.push(
-      `[warning] SAM 3.1 stream terminated with status '${finalResult.outcome.status}' (reason: ${finalResult.outcome.reason || 'none'})`
+      'Provider stream did not complete.'
     );
   }
 
   return {
-    success: true,
+    success: finalResult.outcome.status === 'completed',
     demoMode: false,
     measurements,
     totalFrames: sortedFrames.length,
